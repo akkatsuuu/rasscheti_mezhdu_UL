@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Безопасные расчеты между ЮЛ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero__content">
+        <p class="eyebrow">Курсовой проект</p>
+        <h1>Модель безопасной системы безналичных расчетов между юридическими лицами</h1>
+        <p class="hero__lead">
+          Демонстрационное приложение показывает, как платеж проходит проверку реквизитов,
+          контроль лимитов, оценку риска, подтверждение и проверку электронной подписи перед исполнением.
+        </p>
+        <div class="hero__chips">
+          <span>Проверка счета</span>
+          <span>Скоринг риска</span>
+          <span>2FA-подтверждение</span>
+          <span>Контроль ЭП</span>
+        </div>
+      </div>
+      <div class="hero__card">
+        <p class="hero__card-title">Архитектурная идея</p>
+        <ul>
+          <li>инициатор платежа</li>
+          <li>модуль валидации</li>
+          <li>модуль антифрода</li>
+          <li>модуль ЭП на SHA-256</li>
+          <li>реестр операций</li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel panel_form">
+        <div class="panel__header">
+          <h2>Создание платежа</h2>
+          <p>Введите параметры платежного поручения и запустите моделирование безопасной обработки.</p>
+        </div>
+
+        <form id="payment-form" class="payment-form" novalidate>
+          <label>
+            Плательщик
+            <select id="sender" name="sender"></select>
+          </label>
+
+          <label>
+            Получатель
+            <select id="receiver" name="receiver"></select>
+          </label>
+
+          <div class="company-grid">
+            <article class="company-card">
+              <p>Баланс отправителя</p>
+              <strong id="sender-balance">0 ₽</strong>
+              <span id="sender-status" class="company-pill">Активна</span>
+            </article>
+            <article class="company-card">
+              <p>Баланс получателя</p>
+              <strong id="receiver-balance">0 ₽</strong>
+              <span id="receiver-status" class="company-pill">Активна</span>
+            </article>
+          </div>
+
+          <div class="grid-two">
+            <label>
+              ИНН получателя
+              <input id="inn" name="inn" type="text" inputmode="numeric" value="7708123456" required>
+            </label>
+
+            <label>
+              Счет получателя
+              <input id="account" name="account" type="text" inputmode="numeric" value="40702810900000012345" required>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <label>
+              Сумма, ₽
+              <input id="amount" name="amount" type="number" min="1" step="1" value="250000" required>
+            </label>
+
+            <label>
+              Назначение платежа
+              <input id="purpose" name="purpose" type="text" value="Оплата поставки оборудования" required>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <label>
+              Уровень срочности
+              <select id="priority" name="priority">
+                <option value="standard">Стандартный</option>
+                <option value="urgent">Срочный</option>
+                <option value="critical">Критический</option>
+              </select>
+            </label>
+
+            <label>
+              Роль подтверждающего лица
+              <select id="approver" name="approver">
+                <option value="chief-accountant">Главный бухгалтер</option>
+                <option value="finance-director">Финансовый директор</option>
+                <option value="security-officer">Сотрудник ИБ</option>
+              </select>
+            </label>
+          </div>
+
+          <label>
+            Ключ ЭП подписанта
+            <input
+              id="private-key"
+              name="private-key"
+              type="text"
+              value="ALFA_LOGISTIC_PRIVATE_KEY_2026"
+              required
+            >
+          </label>
+
+          <div class="signature-note">
+            <strong>Электронная подпись</strong>
+            <p>Для выбранного подписанта используется его ключ ЭП. Сначала по платежному документу формируется хеш, затем этот хеш подписывается ключом, а перед исполнением система повторно рассчитывает хеш и сверяет подпись.</p>
+          </div>
+
+          <input id="original-data-hash" name="original-data-hash" type="hidden">
+          <input id="signature" name="signature" type="hidden">
+
+          <fieldset class="security-options">
+            <legend>Механизмы защиты</legend>
+            <label><input type="checkbox" id="check-details" checked> Проверка реквизитов</label>
+            <label><input type="checkbox" id="limit-control" checked> Контроль лимита</label>
+            <label><input type="checkbox" id="risk-engine" checked> Антифрод-анализ</label>
+            <label><input type="checkbox" id="two-factor" checked> Двухфакторное подтверждение</label>
+            <label><input type="checkbox" id="signature-control" checked> Контроль электронной подписи</label>
+          </fieldset>
+
+            <label>
+              Режим моделирования
+              <select id="simulation-mode" name="simulation-mode">
+                <option value="normal">Обычный платеж</option>
+                <option value="tamper">Сценарий 6: подмена суммы после подписания</option>
+              </select>
+            </label>
+
+          <button class="action-button" type="submit">Смоделировать безопасный платеж</button>
+        </form>
+      </section>
+
+      <section class="panel panel_monitor">
+        <div class="panel__header">
+          <h2>Мониторинг обработки</h2>
+          <p>Система поэтапно проводит операцию через защитные контуры и проверяет цифровую подпись.</p>
+        </div>
+
+        <div class="status-card">
+          <div>
+            <p class="status-card__label">Статус</p>
+            <h3 id="status-title">Ожидание нового платежа</h3>
+          </div>
+          <span id="status-badge" class="badge badge_idle">idle</span>
+        </div>
+
+        <div class="signature-card">
+          <div>
+            <p class="status-card__label">ЭП</p>
+            <h3 id="signature-title">Подпись будет проверена при обработке</h3>
+          </div>
+          <span id="signature-badge" class="badge badge_idle">не применялась</span>
+        </div>
+
+        <div class="risk-meter risk-low" id="risk-meter">
+          <div class="risk-meter__bar"></div>
+          <div class="risk-meter__meta">
+            <span>Оценка риска</span>
+            <strong id="risk-score">10 / 100</strong>
+          </div>
+        </div>
+
+        <div class="risk-card">
+          <div class="risk-card__head">
+            <p class="status-card__label">Факторы риска</p>
+            <strong id="risk-level-text">Низкий риск</strong>
+          </div>
+          <ul id="risk-breakdown" class="risk-breakdown"></ul>
+        </div>
+
+        <div class="signature-meta">
+          <article class="info-card">
+            <p>Логика ЭП</p>
+            <strong>Хеш SHA-256 + ключ подписанта</strong>
+          </article>
+          <article class="info-card">
+            <p>Хеш документа</p>
+            <strong id="hash-preview">будет сформирован при подписании</strong>
+          </article>
+          <article class="info-card">
+            <p>Легитимность ЭП</p>
+            <strong id="signature-legitimacy">ожидается проверка доверенного ключа</strong>
+          </article>
+        </div>
+
+        <div id="error-box" class="error-box" hidden>
+          <p class="status-card__label">Ошибки обработки</p>
+          <ul id="error-list" class="error-list"></ul>
+        </div>
+
+        <div id="timeline" class="timeline"></div>
+
+        <p class="processing-note">Время последней симуляции: <strong id="processing-time">0.0 сек</strong></p>
+      </section>
+
+      <section class="panel panel_journal">
+        <div class="panel__header">
+          <h2>Журнал операций</h2>
+          <p>Каждое действие записывается для аудита, контроля подписи и демонстрации тестовых сценариев.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Время</th>
+                <th>Плательщик</th>
+                <th>Получатель</th>
+                <th>Сумма</th>
+                <th>Риск</th>
+                <th>ЭП</th>
+                <th>Результат</th>
+              </tr>
+            </thead>
+            <tbody id="journal-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
